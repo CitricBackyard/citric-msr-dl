@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
@@ -68,7 +69,7 @@ class MainWindow(QMainWindow):
 
     def _build_ui(self) -> None:
         self.setWindowTitle("Citric MSR Downloader")
-        self.resize(1180, 840)
+        self.resize(1180, 860)
 
         central = QWidget(self)
         root = QVBoxLayout(central)
@@ -123,9 +124,18 @@ class MainWindow(QMainWindow):
         self.album_title.setWordWrap(True)
         layout.addWidget(self.album_title)
 
-        self.album_meta = QLabel("")
-        self.album_meta.setWordWrap(True)
-        layout.addWidget(self.album_meta)
+        self.album_artists = QLabel("")
+        self.album_artists.setWordWrap(True)
+        layout.addWidget(self.album_artists)
+
+        self.album_intro = QPlainTextEdit()
+        self.album_intro.setReadOnly(True)
+        self.album_intro.setFixedHeight(84)
+        self.album_intro.setFrameShape(QFrame.Shape.NoFrame)
+        self.album_intro.setPlaceholderText("No album description")
+        self.album_intro.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.album_intro.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        layout.addWidget(self.album_intro)
 
         self.track_table = QTableWidget(0, 3)
         self.track_table.setHorizontalHeaderLabels(["#", "Title", "Artists"])
@@ -133,7 +143,7 @@ class MainWindow(QMainWindow):
         self.track_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.track_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.track_table.verticalHeader().setVisible(False)
-        self.track_table.setMinimumHeight(220)
+        self.track_table.setMinimumHeight(140)
         header = self.track_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -210,7 +220,8 @@ class MainWindow(QMainWindow):
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(1000)
-        self.log.setMaximumHeight(150)
+        self.log.setMaximumHeight(120)
+        self.log.setMinimumHeight(60)
         layout.addWidget(QLabel("Album progress"))
         layout.addWidget(self.overall_progress)
         layout.addWidget(QLabel("Active files"))
@@ -260,8 +271,8 @@ class MainWindow(QMainWindow):
         self._current_album = (info, detail)
         self.album_title.setText(info["name"])
         artists = join_artists(info["artistes"])
-        intro = info["intro"].strip()
-        self.album_meta.setText(f"{artists}\n{intro}" if intro else artists)
+        self.album_artists.setText(artists)
+        self.album_intro.setPlainText(info["intro"].strip())
         self.track_table.setRowCount(len(detail["songs"]))
         for row, song in enumerate(detail["songs"]):
             number = QTableWidgetItem(str(row + 1))

@@ -53,3 +53,19 @@ def test_active_progress_rows_follow_concurrent_tracks():
 
     window.close()
     app.processEvents()
+
+
+def test_album_intro_stays_scrollable_and_fixed_height():
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow(auto_load=False)
+    window.show()
+
+    assert window.album_intro.isReadOnly()
+    window.album_intro.setPlainText("\n".join(f"line {index}" for index in range(200)))
+    app.processEvents()
+
+    assert window.album_intro.height() == 84
+    assert window.album_intro.verticalScrollBar().maximum() > 0
+
+    window.close()
+    app.processEvents()
