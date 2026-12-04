@@ -93,8 +93,7 @@ citric-msr-downloader download album 2450 --dry-run
 ## 开发
 
 ```bash
-uv sync                 # CLI / core
-uv sync --extra ui      # 加上 PySide6
+uv sync                 # 开发依赖，含 PySide6
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
