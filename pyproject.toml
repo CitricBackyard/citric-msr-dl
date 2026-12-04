@@ -1,0 +1,73 @@
+[project]
+name = "citric-msr-downloader"
+version = "0.1.0"
+description = "Download, tag, and convert Monster Siren (塞壬唱片) music"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "LemonekoUwU" }]
+requires-python = ">=3.12"
+dependencies = [
+    "citric-msr @ git+https://github.com/CitricBackyard/citric-msr.git",
+    "curl-cffi>=0.17.0",
+    "mutagen>=1.48.1",
+]
+
+[project.scripts]
+citric-msr-downloader = "citric_msr_downloader.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "ty>=1.1.0",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = [
+    "E501",   # line length is a soft limit; Chinese docstrings read better unwrapped
+    "RUF001", # ambiguous unicode: full-width punctuation is normal in Chinese text
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["citric_msr_downloader"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: real network tests, opt in with CITRIC_MSR_DOWNLOADER_LIVE=1"]
+addopts = [
+    "--cov=citric_msr_downloader",
+    "--cov-report=term-missing",
+    "--cov-fail-under=85",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.terminal]
+output-format = "concise"
+error-on-warning = true
