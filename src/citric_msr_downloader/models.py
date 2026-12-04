@@ -6,9 +6,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-__all__ = ["DownloadSummary", "TrackResult", "TrackStatus"]
+__all__ = ["DownloadProgress", "DownloadSummary", "TrackResult", "TrackStatus"]
 
 TrackStatus = Literal["downloaded", "skipped", "failed", "planned"]
+
+
+@dataclass(frozen=True, slots=True)
+class DownloadProgress:
+    """一次媒体下载的进度事件。"""
+
+    cid: str
+    title: str
+    received: int
+    total: int | None
 
 
 @dataclass(slots=True)

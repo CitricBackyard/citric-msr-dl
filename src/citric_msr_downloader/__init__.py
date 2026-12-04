@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from .config import DEFAULT_OUTPUT_DIR, AudioFormat, DownloadOptions
 from .downloader import MediaSource, SdkClient, download_album, download_song
-from .models import DownloadSummary, TrackResult, TrackStatus
+from .models import DownloadProgress, DownloadSummary, TrackResult, TrackStatus
 
 __version__ = "0.1.0"
 
@@ -17,6 +17,7 @@ __all__ = [
     "DEFAULT_OUTPUT_DIR",
     "AudioFormat",
     "DownloadOptions",
+    "DownloadProgress",
     "DownloadSummary",
     "MediaSource",
     "SdkClient",

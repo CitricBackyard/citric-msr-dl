@@ -1,7 +1,7 @@
 [project]
 name = "citric-msr-downloader"
 version = "0.1.0"
-description = "Download, tag, and convert Monster Siren (塞壬唱片) music"
+description = "Download, tag, and convert Monster Siren Records (MSR) music"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -10,7 +10,11 @@ requires-python = ">=3.12"
 dependencies = [
     "citric-msr",
     "curl-cffi>=0.17.0",
+    "tqdm>=4.70.1",
 ]
+
+[project.optional-dependencies]
+ui = ["PySide6>=6.12"]
 
 [project.scripts]
 citric-msr-downloader = "citric_msr_downloader.cli:main"
@@ -61,6 +65,9 @@ addopts = [
     "--cov-report=term-missing",
     "--cov-fail-under=85",
 ]
+
+[tool.coverage.run]
+omit = ["src/citric_msr_downloader/ui/*"]
 
 [tool.coverage.report]
 exclude_lines = [

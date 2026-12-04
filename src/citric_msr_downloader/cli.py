@@ -11,6 +11,7 @@ from pathlib import Path
 
 from citric_msr import MsrClient, MsrConfig, MsrError
 from citric_msr.types import AlbumBrief, AlbumSearchItem
+from tqdm import tqdm
 
 from . import __version__
 from .config import DEFAULT_OUTPUT_DIR, DownloadOptions
@@ -18,7 +19,7 @@ from .convert import ensure_ffmpeg
 from .downloader import download_album, download_song
 from .errors import DownloaderError
 from .media import MediaClient
-from .models import DownloadSummary
+from .models import DownloadProgress, DownloadSummary, TrackResult
 
 __all__ = ["build_parser", "main"]
 
@@ -26,7 +27,7 @@ __all__ = ["build_parser", "main"]
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="citric-msr-downloader",
-        description="Download, tag, and convert Monster Siren music.",
+        description="Download, tag, and convert Monster Siren Records music.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -49,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
         item.add_argument("cid")
         _add_download_options(item)
 
+    sub.add_parser("gui", help="launch the optional PySide6 interface")
     return parser
 
 
@@ -97,6 +99,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "download":
             options = _options_from_args(args)
             return asyncio.run(_run_download(args.kind, args.cid, options))
+        if args.command == "gui":
+            return _run_gui()
     except (MsrError, DownloaderError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -161,13 +165,48 @@ async def _run_album(cid: str, as_json: bool) -> int:
 async def _run_download(kind: str, cid: str, options: DownloadOptions) -> int:
     if options.audio_format != "copy":
         ensure_ffmpeg(options.ffmpeg)
-    async with MsrClient(MsrConfig(timeout=options.api_timeout)) as client, MediaClient(options) as media:
-        if kind == "album":
-            summary = await download_album(client, media, cid, options)
-        else:
-            summary = await download_song(client, media, cid, options)
+    progress = _TrackProgress(options.concurrency) if not options.dry_run else None
+    try:
+        async with MsrClient(MsrConfig(timeout=options.api_timeout)) as client, MediaClient(options) as media:
+            if kind == "album":
+                summary = await download_album(
+                    client,
+                    media,
+                    cid,
+                    options,
+                    on_progress=progress,
+                    on_track=progress.finish if progress is not None else None,
+                )
+            else:
+                summary = await download_song(
+                    client,
+                    media,
+                    cid,
+                    options,
+                    on_progress=progress,
+                    on_track=progress.finish if progress is not None else None,
+                )
+    finally:
+        if progress is not None:
+            progress.close()
     _print_summary(summary)
     return 0 if summary.ok else 1
+
+
+def _run_gui() -> int:
+    try:
+        from .ui.app import main as gui_main
+    except ModuleNotFoundError as exc:
+        if exc.name is not None and exc.name.startswith("PySide6"):
+            print(
+                "PySide6 is not installed. Install the optional UI extra, for example:\n"
+                '  uv tool install "citric-msr-downloader[ui] @ git+https://github.com/'
+                'CitricBackyard/citric-msr-downloader.git"',
+                file=sys.stderr,
+            )
+            return 1
+        raise
+    return gui_main()
 
 
 def _print_albums(albums: Iterable[AlbumBrief | AlbumSearchItem]) -> None:
@@ -194,3 +233,51 @@ def _print_summary(summary: DownloadSummary) -> None:
 
 def _print_json(value: object) -> None:
     print(json.dumps(value, ensure_ascii=False, indent=2))
+
+
+class _TrackProgress:
+    """CLI 下载进度条：每个活动曲目一条 tqdm，按并发槽位排列。"""
+
+    def __init__(self, concurrency: int) -> None:
+        self._bars: dict[str, tuple[tqdm, int]] = {}
+        self._free = list(range(concurrency))
+        self._enabled = sys.stderr.isatty()
+
+    def __call__(self, event: DownloadProgress) -> None:
+        if not self._enabled:
+            return
+        entry = self._bars.get(event.cid)
+        if entry is None:
+            if not self._free:
+                return
+            slot = self._free.pop(0)
+            bar = tqdm(
+                total=event.total,
+                desc=event.title[:40],
+                unit="B",
+                unit_scale=True,
+                position=slot,
+                leave=False,
+            )
+            self._bars[event.cid] = (bar, slot)
+        else:
+            bar, _ = entry
+        if event.total is not None and bar.total != event.total:
+            bar.total = event.total
+            bar.refresh()
+        if event.received < bar.n:
+            bar.reset(total=event.total)
+        bar.update(event.received - bar.n)
+
+    def finish(self, result: TrackResult) -> None:
+        entry = self._bars.pop(result.cid, None)
+        if entry is None:
+            return
+        bar, slot = entry
+        bar.close()
+        self._free.append(slot)
+
+    def close(self) -> None:
+        for bar, _ in self._bars.values():
+            bar.close()
+        self._bars.clear()

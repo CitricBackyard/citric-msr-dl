@@ -22,7 +22,7 @@ def make_tags(*, with_cover: bool = True, with_lyrics: bool = True) -> TrackTags
         track_total=5,
         lyrics="[00:01.00]hello\n" if with_lyrics else None,
         cover=CoverArt(data=TINY_PNG, mime="image/png") if with_cover else None,
-        comment="Monster Siren cid=song-1",
+        comment="Monster Siren Records cid=song-1",
     )
 
 
@@ -38,7 +38,7 @@ async def test_encode_flac_writes_tags_cover_and_lyrics(tone_wav: Path, tmp_path
     assert tags["album_artist"] == "Album Artist"
     assert tags["track"] == "2/5"
     assert tags["lyrics"].startswith("[00:01.00]")
-    assert tags["comment"] == "Monster Siren cid=song-1"
+    assert tags["comment"] == "Monster Siren Records cid=song-1"
     assert has_attached_picture(destination) is True
 
 

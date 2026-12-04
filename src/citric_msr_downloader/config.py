@@ -11,7 +11,7 @@ __all__ = ["DEFAULT_OUTPUT_DIR", "AudioFormat", "DownloadOptions"]
 AudioFormat = Literal["auto", "flac", "mp3", "copy"]
 
 #: 默认输出到用户音乐目录下的独立文件夹。
-DEFAULT_OUTPUT_DIR = Path.home() / "Music" / "Monster Siren"
+DEFAULT_OUTPUT_DIR = Path.home() / "Music" / "Monster Siren Records"
 
 _AUDIO_FORMATS = frozenset(get_args(AudioFormat))
 

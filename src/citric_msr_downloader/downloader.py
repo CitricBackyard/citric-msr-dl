@@ -18,7 +18,7 @@ from .errors import DownloaderError
 from .formats import source_extension, target_extension
 from .media import ProgressCallback
 from .metadata import CoverArt, TrackTags, guess_cover_mime
-from .models import DownloadSummary, TrackResult
+from .models import DownloadProgress, DownloadSummary, TrackResult
 from .naming import album_directory, track_path
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ class MediaSource(Protocol):
 
 
 TrackCallback = Callable[[TrackResult], None]
-TrackProgress = Callable[[str, int, int | None], None]
+TrackProgress = Callable[[DownloadProgress], None]
 
 
 async def download_album(
@@ -208,7 +208,7 @@ async def _download_track(
         await media.download(
             song["sourceUrl"],
             source_temp,
-            progress=_progress_for(song_cid, on_progress),
+            progress=_progress_for(song_cid, song["name"], on_progress),
         )
 
         lyrics = await _load_lyrics(media, song["lyricUrl"], options, warnings)
@@ -233,7 +233,7 @@ async def _download_track(
             track_total=track_total,
             lyrics=embedded_lyrics,
             cover=embedded_cover,
-            comment=f"Monster Siren cid={song['cid']}; album cid={album['cid']}",
+            comment=f"Monster Siren Records cid={song['cid']}; album cid={album['cid']}",
         )
         await encode_audio(
             source_temp,
@@ -306,13 +306,14 @@ async def _load_lyrics(
 
 def _progress_for(
     song_cid: str,
+    title: str,
     on_progress: TrackProgress | None,
 ) -> ProgressCallback | None:
     if on_progress is None:
         return None
 
     def report(done: int, total: int | None) -> None:
-        on_progress(song_cid, done, total)
+        on_progress(DownloadProgress(cid=song_cid, title=title, received=done, total=total))
 
     return report
 

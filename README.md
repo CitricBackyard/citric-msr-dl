@@ -1,58 +1,63 @@
 # Citric MSR Downloader
 
-塞壬唱片（Monster Siren）音乐下载器。通过仓库链接依赖 `citric-msr`，负责下载、打标
+Monster Siren Records（MSR，塞壬唱片）音乐下载器。通过仓库链接依赖 `citric-msr`，负责下载、打标
 和格式转换；SDK 只暴露公开 API，不感知这个项目的存在。
 
-当前提供可测试的 core 与 CLI，PySide6 界面后续接在 core 之上。
+提供可测试的 core、CLI 和可选的 PySide6 界面；CLI 不依赖 Qt，缺少 PySide6 时仍可正常运行。
 
 ## 依赖
 
 - Python 3.12+
 - `ffmpeg`（在 PATH 中，或用 `--ffmpeg` 指定）；它是外部运行时依赖，不随本项目分发
+- `tqdm`：CLI 下载进度条
 - `citric-msr`：在 `pyproject.toml` 的 `[tool.uv.sources]` 里固定到 `0.1.0` tag，
   `uv.lock` 再固定到具体提交
+- 可选：`PySide6>=6.12`，通过 `ui` extra 安装
 
 ffmpeg 只作为外部命令调用，项目本身是 MIT；如果要再分发，请自行确认所选 ffmpeg
 构建的许可证（本机测试用的 full build 含 GPL 组件）。
 
-项目按源码仓库使用 `uv sync` 运行；`[tool.uv.sources]` 的 git tag 只影响 uv 的解析，
-不会写进 wheel 的包元数据。
-
 ## 安装
 
 ```bash
-git clone https://github.com/CitricBackyard/citric-msr-downloader.git
-cd citric-msr-downloader
-uv sync
+uv tool install "citric-msr-downloader @ git+https://github.com/CitricBackyard/citric-msr-downloader.git"
+```
+
+带 PySide6 界面：
+
+```bash
+uv tool install "citric-msr-downloader[ui] @ git+https://github.com/CitricBackyard/citric-msr-downloader.git"
+citric-msr-downloader gui
 ```
 
 ## 快速上手
 
 ```bash
 # 列出全部专辑
-uv run citric-msr-downloader albums
+citric-msr-downloader albums
 
 # 搜索专辑
-uv run citric-msr-downloader search 孤星
+citric-msr-downloader search 孤星
 
 # 查看专辑与曲目
-uv run citric-msr-downloader album 2450
+citric-msr-downloader album 2450
 
 # 下载整张专辑
-uv run citric-msr-downloader download album 2450
+citric-msr-downloader download album 2450
 
 # 下载单曲
-uv run citric-msr-downloader download song 461187 --out "D:/Music/MSR"
+citric-msr-downloader download song 461187 --out "D:/Music/MSR"
 
 # 只打印计划，不落盘
-uv run citric-msr-downloader download album 2450 --dry-run
+citric-msr-downloader download album 2450 --dry-run
 ```
 
-`albums`、`search`、`album` 都支持 `--json`，方便脚本消费。
+`albums`、`search`、`album` 都支持 `--json`，方便脚本消费。下载时 CLI 会用 tqdm 显示
+每首曲目的进度；输出不是 TTY 时自动关闭进度条。
 
 ## 默认行为
 
-- 输出目录默认 `~/Music/Monster Siren`，每张专辑一个子目录。
+- 输出目录默认 `~/Music/Monster Siren Records`，每张专辑一个子目录。
 - 文件名默认 `NN 标题.扩展名`。
 - 下载策略 `--format auto`：WAV 转 FLAC，MP3 原样保留；`copy` 完全不转码，
   `flac` / `mp3` 强制转成对应格式。
@@ -88,7 +93,8 @@ uv run citric-msr-downloader download album 2450 --dry-run
 ## 开发
 
 ```bash
-uv sync
+uv sync                 # CLI / core
+uv sync --extra ui      # 加上 PySide6
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
@@ -110,10 +116,14 @@ FLAC / MP3 / WAV 标签与 CLI 退出码。
 CITRIC_MSR_DOWNLOADER_LIVE=1 uv run pytest -m live --no-cov
 ```
 
-## UI 计划
+## GUI
 
-PySide6 界面将作为薄层接在 `download_album` / `download_song` 之上：worker 线程里跑
-asyncio，通过 Qt signal 回传进度。core 不依赖 Qt，便于继续用 CLI 和测试驱动。
+```bash
+citric-msr-downloader gui
+```
+
+界面提供专辑列表、搜索、曲目表、下载选项和进度日志。Qt 层只负责编排：API 与下载在
+`QThread` 里通过 `asyncio.run` 执行，进度用 Qt signal 回传；core 不依赖 PySide6。
 
 ## License
 

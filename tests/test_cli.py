@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,7 +14,7 @@ from citric_msr.types import AlbumBrief
 
 from citric_msr_downloader import cli
 from citric_msr_downloader.errors import FFmpegNotFoundError
-from citric_msr_downloader.models import DownloadSummary, TrackResult
+from citric_msr_downloader.models import DownloadProgress, DownloadSummary, TrackResult
 
 
 def album_brief(cid: str = "1", name: str = "Album") -> AlbumBrief:
@@ -175,7 +177,7 @@ def test_main_album_json(monkeypatch, capsys):
     assert payload["info"]["cid"] == "1"
 
 
-async def fake_download_album(client, media, cid, options):
+async def fake_download_album(client, media, cid, options, **kwargs):
     return DownloadSummary(
         album_cid="1",
         album_title="Album",
@@ -196,7 +198,7 @@ def test_main_download_success(monkeypatch, tmp_path, capsys):
 
 
 def test_main_download_failure(monkeypatch, tmp_path):
-    async def failing_download(client, media, cid, options):
+    async def failing_download(client, media, cid, options, **kwargs):
         return DownloadSummary(
             album_cid="1",
             album_title="Album",
@@ -240,3 +242,21 @@ def test_main_error(monkeypatch):
 def test_main_requires_command():
     with pytest.raises(SystemExit):
         cli.main([])
+
+
+class _TtyBuffer(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def test_track_progress_renders_and_finishes(monkeypatch):
+    stream = _TtyBuffer()
+    monkeypatch.setattr(sys, "stderr", stream)
+    progress = cli._TrackProgress(1)
+
+    progress(DownloadProgress("song-1", "Track", 5, 10))
+    progress(DownloadProgress("song-1", "Track", 10, 10))
+    progress.finish(TrackResult("song-1", "Track", "downloaded"))
+    progress.close()
+
+    assert "Track" in stream.getvalue()

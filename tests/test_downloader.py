@@ -7,6 +7,7 @@ from pathlib import Path
 from citric_msr_downloader import downloader
 from citric_msr_downloader.config import DownloadOptions
 from citric_msr_downloader.downloader import download_album, download_song
+from citric_msr_downloader.models import DownloadProgress
 from tests.helpers import (
     ALBUM_CID,
     TINY_PNG,
@@ -79,7 +80,7 @@ async def test_download_album_converts_and_tags(tone_wav: Path, tmp_path: Path, 
 async def test_progress_and_track_callbacks(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     sdk = make_sdk()
     media = FakeMedia(tone_wav)
-    progress: list[tuple[str, int, int | None]] = []
+    progress: list[DownloadProgress] = []
     results: list[str] = []
 
     await download_album(
@@ -87,13 +88,14 @@ async def test_progress_and_track_callbacks(tone_wav: Path, tmp_path: Path, ffmp
         media,
         ALBUM_CID,
         make_options(tmp_path, ffmpeg),
-        on_progress=lambda cid, done, total: progress.append((cid, done, total)),
+        on_progress=progress.append,
         on_track=lambda result: results.append(result.cid),
     )
 
-    assert {cid for cid, _, _ in progress} == {"song-1", "song-2"}
+    assert {event.cid for event in progress} == {"song-1", "song-2"}
+    assert {event.title for event in progress} == {"Track 1", "Track 2"}
     assert sorted(results) == ["song-1", "song-2"]
-    assert all(total is not None and done == total for _, done, total in progress)
+    assert all(event.total is not None and event.received == event.total for event in progress)
 
 
 async def test_existing_files_are_skipped(tone_wav: Path, tmp_path: Path, ffmpeg: str):
