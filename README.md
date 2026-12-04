@@ -125,7 +125,7 @@ CITRIC_MSR_DOWNLOADER_LIVE=1 uv run pytest -m live --no-cov
 citric-msr-downloader gui
 ```
 
-界面提供专辑列表、搜索、曲目表、下载选项和进度日志。Qt 层只负责编排：API 与下载在
+界面提供专辑列表、搜索、曲目表、下载选项和进度日志，并跟随系统深浅色主题。Qt 层只负责编排：API 与下载在
 `QThread` 里通过 `asyncio.run` 执行，进度用 Qt signal 回传；core 不依赖 PySide6。
 
 ## License
