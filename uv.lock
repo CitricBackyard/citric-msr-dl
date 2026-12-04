@@ -99,7 +99,7 @@ wheels = [
 [[package]]
 name = "citric-msr"
 version = "0.1.0"
-source = { git = "https://github.com/CitricBackyard/citric-msr.git#827c95db41bf6dfd1c6274086b4596965efaf22d" }
+source = { git = "https://github.com/CitricBackyard/citric-msr.git?tag=0.1.0#7df89eba3bf8d3892c876eb6b40121c03338f033" }
 dependencies = [
     { name = "curl-cffi" },
 ]
@@ -124,7 +124,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "citric-msr", git = "https://github.com/CitricBackyard/citric-msr.git" },
+    { name = "citric-msr", git = "https://github.com/CitricBackyard/citric-msr.git?tag=0.1.0" },
     { name = "curl-cffi", specifier = ">=0.17.0" },
 ]
 

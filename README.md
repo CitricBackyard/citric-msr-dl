@@ -9,10 +9,14 @@
 
 - Python 3.12+
 - `ffmpeg`（在 PATH 中，或用 `--ffmpeg` 指定）；它是外部运行时依赖，不随本项目分发
-- `citric-msr`：在 `pyproject.toml` 里通过 git 链接引入，`uv.lock` 固定到具体提交
+- `citric-msr`：在 `pyproject.toml` 的 `[tool.uv.sources]` 里固定到 `0.1.0` tag，
+  `uv.lock` 再固定到具体提交
 
 ffmpeg 只作为外部命令调用，项目本身是 MIT；如果要再分发，请自行确认所选 ffmpeg
 构建的许可证（本机测试用的 full build 含 GPL 组件）。
+
+项目按源码仓库使用 `uv sync` 运行；`[tool.uv.sources]` 的 git tag 只影响 uv 的解析，
+不会写进 wheel 的包元数据。
 
 ## 安装
 
@@ -89,6 +93,12 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run pytest
+```
+
+升级 SDK 时改 `[tool.uv.sources]` 里的 tag，然后：
+
+```bash
+uv lock --upgrade-package citric-msr
 ```
 
 测试会用 ffmpeg 生成几秒钟的测试音频，覆盖下载编排、WAV→FLAC / MP3 转码、
