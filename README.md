@@ -50,7 +50,7 @@ citric-msr-downloader album 2450
 citric-msr-downloader download album 2450
 
 # 下载单曲
-citric-msr-downloader download song 461187 --out "D:/Music/MSR"
+citric-msr-downloader download song 461187 --out "~/Music/MSR"
 
 # 只打印计划，不落盘
 citric-msr-downloader download album 2450 --dry-run
