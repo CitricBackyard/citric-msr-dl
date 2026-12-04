@@ -20,6 +20,7 @@ from .downloader import download_album, download_song
 from .errors import DownloaderError
 from .media import MediaClient
 from .models import DownloadProgress, DownloadSummary, TrackResult
+from .text import join_artists
 
 __all__ = ["build_parser", "main"]
 
@@ -152,12 +153,12 @@ async def _run_album(cid: str, as_json: bool) -> int:
         _print_json({"info": info, "detail": detail})
         return 0
 
-    artists = " / ".join(info["artistes"]) or "-"
+    artists = join_artists(info["artistes"])
     print(f"{info['cid']}  {info['name']}")
     print(f"artists: {artists}")
     print(f"tracks: {len(detail['songs'])}")
     for index, song in enumerate(detail["songs"], start=1):
-        names = " / ".join(song["artistes"]) or "-"
+        names = join_artists(song["artistes"])
         print(f"  {index:02d}  {song['cid']}  {song['name']}  [{names}]")
     return 0
 
@@ -197,11 +198,10 @@ def _run_gui() -> int:
     try:
         from .ui.app import main as gui_main
     except ModuleNotFoundError as exc:
-        if exc.name is not None and exc.name.startswith("PySide6"):
+        if exc.name is not None and (exc.name.startswith("PySide6") or exc.name.startswith("shiboken6")):
             print(
-                "PySide6 is not installed. Install the optional UI extra, for example:\n"
-                '  uv tool install "citric-msr-downloader[ui] @ git+https://github.com/'
-                'CitricBackyard/citric-msr-downloader.git"',
+                "PySide6 is not installed. Install the optional UI extra, for example "
+                "with `uv sync --extra ui` from a checkout, or reinstall the tool with the `[ui]` extra.",
                 file=sys.stderr,
             )
             return 1
@@ -211,7 +211,7 @@ def _run_gui() -> int:
 
 def _print_albums(albums: Iterable[AlbumBrief | AlbumSearchItem]) -> None:
     for album in albums:
-        names = " / ".join(album["artistes"]) or "-"
+        names = join_artists(album["artistes"])
         print(f"{album['cid']}\t{album['name']}\t[{names}]")
 
 

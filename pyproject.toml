@@ -68,6 +68,8 @@ addopts = [
 ]
 
 [tool.coverage.run]
+# The optional Qt layer is smoke-tested only when the ui extra is installed;
+# keep it out of the core coverage gate.
 omit = ["src/citric_msr_downloader/ui/*"]
 
 [tool.coverage.report]

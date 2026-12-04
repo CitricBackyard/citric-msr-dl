@@ -19,16 +19,20 @@ ffmpeg 只作为外部命令调用，项目本身是 MIT；如果要再分发，
 
 ## 安装
 
+从当前 checkout 安装：
+
 ```bash
-uv tool install "citric-msr-downloader @ git+https://github.com/CitricBackyard/citric-msr-downloader.git"
+uv tool install --editable .
 ```
 
 带 PySide6 界面：
 
 ```bash
-uv tool install "citric-msr-downloader[ui] @ git+https://github.com/CitricBackyard/citric-msr-downloader.git"
+uv tool install --editable ".[ui]"
 citric-msr-downloader gui
 ```
+
+仓库发布到 GitHub 后，把 `.` 换成 `"citric-msr-downloader @ git+<仓库地址>"` 即可。
 
 ## 快速上手
 

@@ -1,8 +1,8 @@
 """塞壬唱片下载器：下载、打标与格式转换。
 
-核心编排不依赖 Qt；PySide6 界面后续接在 :func:`download_album` /
-:func:`download_song` 之上。SDK 只通过 ``citric_msr`` 的公开接口使用，本包不反向
-影响 SDK。
+核心编排不依赖 Qt；可选的 PySide6 界面在 ``citric_msr_downloader.ui`` 中，接在
+:func:`download_album` / :func:`download_song` 之上。SDK 只通过 ``citric_msr`` 的
+公开接口使用，本包不反向影响 SDK。
 """
 
 from __future__ import annotations

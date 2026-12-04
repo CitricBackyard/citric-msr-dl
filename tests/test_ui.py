@@ -1,4 +1,4 @@
-"""Optional PySide6 smoke tests; skipped when the ui extra is absent."""
+"""可选的 PySide6 冒烟测试；缺少 ui extra 时跳过。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtWidgets import QApplication
 
 from citric_msr_downloader import cli
+from citric_msr_downloader.models import DownloadProgress, TrackResult
 from citric_msr_downloader.ui.main_window import MainWindow
 
 
@@ -34,3 +35,21 @@ def test_gui_command_delegates(monkeypatch):
     monkeypatch.setattr(ui_app, "main", lambda: 0)
 
     assert cli.main(["gui"]) == 0
+
+
+def test_active_progress_rows_follow_concurrent_tracks():
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow(auto_load=False)
+
+    window._on_progress(DownloadProgress("song-1", "First", 5, 10))
+    window._on_progress(DownloadProgress("song-2", "Second", 2, 4))
+    assert window.active_table.rowCount() == 2
+
+    window._on_track(TrackResult("song-1", "First", "downloaded"))
+    assert window.active_table.rowCount() == 1
+    item = window.active_table.item(0, 0)
+    assert item is not None
+    assert item.text() == "Second"
+
+    window.close()
+    app.processEvents()

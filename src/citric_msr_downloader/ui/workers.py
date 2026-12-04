@@ -1,22 +1,26 @@
-"""Qt workers that run the async downloader off the UI thread."""
+"""把异步下载放到 UI 线程之外的 Qt worker。"""
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Coroutine
-from typing import Any
+from typing import Any, Literal
 
 from citric_msr import MsrClient, MsrConfig
 from citric_msr.types import AlbumBrief, AlbumDetail, AlbumInfo, AlbumSearchItem
 from PySide6.QtCore import QObject, QThread, Signal
 
 from ..config import DownloadOptions
+from ..convert import ensure_ffmpeg
 from ..downloader import download_album, download_song
 from ..media import MediaClient
 from ..models import DownloadSummary
 
+DownloadKind = Literal["album", "song"]
+
 __all__ = [
     "AsyncWorker",
+    "DownloadKind",
     "DownloadWorker",
     "fetch_album",
     "fetch_albums",
@@ -25,7 +29,7 @@ __all__ = [
 
 
 class AsyncWorker(QThread):
-    """Run one coroutine and emit its result or error."""
+    """运行一个协程，并回传结果或错误。"""
 
     result = Signal(object)
     failed = Signal(str)
@@ -48,7 +52,7 @@ class AsyncWorker(QThread):
 
 
 class DownloadWorker(QThread):
-    """Run album/song download with progress and per-track signals."""
+    """运行专辑/单曲下载，回传进度和每首曲目的结果。"""
 
     progress = Signal(object)
     track = Signal(object)
@@ -57,7 +61,7 @@ class DownloadWorker(QThread):
 
     def __init__(
         self,
-        kind: str,
+        kind: DownloadKind,
         cid: str,
         options: DownloadOptions,
         parent: QObject | None = None,
@@ -69,6 +73,8 @@ class DownloadWorker(QThread):
 
     def run(self) -> None:
         try:
+            if self._options.audio_format != "copy":
+                ensure_ffmpeg(self._options.ffmpeg)
             summary = asyncio.run(self._run())
         except Exception as exc:
             self.failed.emit(str(exc))

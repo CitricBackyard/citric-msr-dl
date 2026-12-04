@@ -1,9 +1,9 @@
-"""Main PySide6 window for browsing albums and downloading tracks."""
+"""浏览专辑、曲目并下载的 PySide6 主窗口。"""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from citric_msr.types import AlbumBrief, AlbumDetail, AlbumInfo, AlbumSearchItem
 from PySide6.QtCore import Qt
@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from ..config import DEFAULT_OUTPUT_DIR, AudioFormat, DownloadOptions
 from ..models import DownloadProgress, DownloadSummary, TrackResult
+from ..text import join_artists
 from .workers import (
     AsyncWorker,
     DownloadWorker,
@@ -48,7 +49,7 @@ __all__ = ["MainWindow"]
 
 
 class MainWindow(QMainWindow):
-    """A small library browser plus download queue."""
+    """专辑浏览与下载队列的薄界面。"""
 
     def __init__(self, *, auto_load: bool = True, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -196,9 +197,15 @@ class MainWindow(QMainWindow):
         self.overall_progress = QProgressBar()
         self.overall_progress.setRange(0, 1)
         self.overall_progress.setValue(0)
-        self.byte_progress = QProgressBar()
-        self.byte_progress.setRange(0, 1)
-        self.byte_progress.setValue(0)
+        self.active_table = QTableWidget(0, 2)
+        self.active_table.setHorizontalHeaderLabels(["File", "Progress"])
+        self.active_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.active_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.active_table.verticalHeader().setVisible(False)
+        self.active_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.active_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.active_table.setMinimumHeight(70)
+        self.active_table.setMaximumHeight(130)
         self.status_label = QLabel("Idle")
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
@@ -206,8 +213,8 @@ class MainWindow(QMainWindow):
         self.log.setMaximumHeight(150)
         layout.addWidget(QLabel("Album progress"))
         layout.addWidget(self.overall_progress)
-        layout.addWidget(QLabel("Current file"))
-        layout.addWidget(self.byte_progress)
+        layout.addWidget(QLabel("Active files"))
+        layout.addWidget(self.active_table)
         layout.addWidget(self.status_label)
         layout.addWidget(self.log)
         return group
@@ -232,7 +239,7 @@ class MainWindow(QMainWindow):
         self._albums = list(albums)
         self.album_list.clear()
         for album in self._albums:
-            artists = " / ".join(album["artistes"]) or "-"
+            artists = join_artists(album["artistes"])
             item = QListWidgetItem(f"{album['name']}  [{artists}]")
             item.setData(Qt.ItemDataRole.UserRole, album["cid"])
             self.album_list.addItem(item)
@@ -252,7 +259,7 @@ class MainWindow(QMainWindow):
         info, detail = result
         self._current_album = (info, detail)
         self.album_title.setText(info["name"])
-        artists = " / ".join(info["artistes"]) or "-"
+        artists = join_artists(info["artistes"])
         intro = info["intro"].strip()
         self.album_meta.setText(f"{artists}\n{intro}" if intro else artists)
         self.track_table.setRowCount(len(detail["songs"]))
@@ -260,14 +267,13 @@ class MainWindow(QMainWindow):
             number = QTableWidgetItem(str(row + 1))
             number.setData(Qt.ItemDataRole.UserRole, song["cid"])
             title = QTableWidgetItem(song["name"])
-            artists_item = QTableWidgetItem(" / ".join(song["artistes"]) or "-")
+            artists_item = QTableWidgetItem(join_artists(song["artistes"]))
             self.track_table.setItem(row, 0, number)
             self.track_table.setItem(row, 1, title)
             self.track_table.setItem(row, 2, artists_item)
         self.overall_progress.setRange(0, max(1, len(detail["songs"])))
         self.overall_progress.setValue(0)
-        self.byte_progress.setRange(0, 1)
-        self.byte_progress.setValue(0)
+        self.active_table.setRowCount(0)
         self.status_label.setText(f"{len(detail['songs'])} track(s)")
         self._update_download_buttons()
 
@@ -289,7 +295,7 @@ class MainWindow(QMainWindow):
         if cid is not None:
             self._start_download("song", str(cid))
 
-    def _start_download(self, kind: str, cid: str) -> None:
+    def _start_download(self, kind: Literal["album", "song"], cid: str) -> None:
         if self._download_worker is not None:
             return
         try:
@@ -298,14 +304,14 @@ class MainWindow(QMainWindow):
             self._log(f"invalid options: {exc}")
             return
 
-        self._track_total = (
-            1 if kind == "song" else len(self._current_album[1]["songs"]) if self._current_album else 1
-        )
+        if kind == "song" or self._current_album is None:
+            self._track_total = 1
+        else:
+            self._track_total = len(self._current_album[1]["songs"])
         self._tracks_done = 0
         self.overall_progress.setRange(0, max(1, self._track_total))
         self.overall_progress.setValue(0)
-        self.byte_progress.setRange(0, 1)
-        self.byte_progress.setValue(0)
+        self.active_table.setRowCount(0)
         self.status_label.setText(f"Downloading {kind} {cid}...")
         self._set_download_buttons(False)
 
@@ -332,21 +338,34 @@ class MainWindow(QMainWindow):
         )
 
     def _on_progress(self, event: DownloadProgress) -> None:
+        row = self._progress_row(event.cid)
+        if row < 0:
+            row = self.active_table.rowCount()
+            self.active_table.insertRow(row)
+            title = QTableWidgetItem(event.title)
+            title.setData(Qt.ItemDataRole.UserRole, event.cid)
+            self.active_table.setItem(row, 0, title)
+            bar = QProgressBar()
+            bar.setRange(0, 1)
+            bar.setValue(0)
+            self.active_table.setCellWidget(row, 1, bar)
+        widget = self.active_table.cellWidget(row, 1)
+        if not isinstance(widget, QProgressBar):
+            return
         if event.total:
-            self.byte_progress.setRange(0, event.total)
-            self.byte_progress.setValue(min(event.received, event.total))
-            self.status_label.setText(
-                f"{event.title}: {_format_bytes(event.received)} / {_format_bytes(event.total)}"
-            )
+            widget.setRange(0, event.total)
+            widget.setValue(min(event.received, event.total))
+            widget.setFormat(f"{_format_bytes(event.received)} / {_format_bytes(event.total)}")
         else:
-            self.byte_progress.setRange(0, 0)
-            self.status_label.setText(f"{event.title}: {_format_bytes(event.received)}")
+            widget.setRange(0, 0)
+            widget.setFormat(_format_bytes(event.received))
+        self.status_label.setText(f"Downloading {self.active_table.rowCount()} file(s)")
 
     def _on_track(self, result: TrackResult) -> None:
         self._tracks_done += 1
         self.overall_progress.setValue(self._tracks_done)
-        self.byte_progress.setRange(0, 1)
-        self.byte_progress.setValue(0)
+        self._remove_progress(result.cid)
+        self.status_label.setText(f"{self._tracks_done}/{self._track_total} track(s)")
         location = f" -> {result.path}" if result.path is not None else ""
         detail = f": {result.error}" if result.error else ""
         self._log(f"[{result.status}] {result.title}{location}{detail}")
@@ -361,17 +380,31 @@ class MainWindow(QMainWindow):
         for warning in summary.warnings:
             self._log(f"warning: {warning}")
         self.overall_progress.setValue(self.overall_progress.maximum())
+        self.active_table.setRowCount(0)
         self.status_label.setText("Done" if summary.ok else "Finished with errors")
         self._finish_download()
 
     def _on_download_failed(self, message: str) -> None:
         self._log(f"download failed: {message}")
+        self.active_table.setRowCount(0)
         self.status_label.setText("Download failed")
         self._finish_download()
 
     def _finish_download(self) -> None:
         self._download_worker = None
         self._update_download_buttons()
+
+    def _progress_row(self, cid: str) -> int:
+        for row in range(self.active_table.rowCount()):
+            item = self.active_table.item(row, 0)
+            if item is not None and item.data(Qt.ItemDataRole.UserRole) == cid:
+                return row
+        return -1
+
+    def _remove_progress(self, cid: str) -> None:
+        row = self._progress_row(cid)
+        if row >= 0:
+            self.active_table.removeRow(row)
 
     # ---- helpers ---------------------------------------------------------- #
 

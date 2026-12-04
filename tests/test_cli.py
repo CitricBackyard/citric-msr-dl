@@ -260,3 +260,27 @@ def test_track_progress_renders_and_finishes(monkeypatch):
     progress.close()
 
     assert "Track" in stream.getvalue()
+
+
+def test_track_progress_handles_unknown_total_and_retry(monkeypatch):
+    stream = _TtyBuffer()
+    monkeypatch.setattr(sys, "stderr", stream)
+    progress = cli._TrackProgress(1)
+
+    progress(DownloadProgress("song-1", "Track", 3, None))
+    progress(DownloadProgress("song-1", "Track", 7, 10))
+    progress(DownloadProgress("song-1", "Track", 3, 10))
+    progress.finish(TrackResult("song-1", "Track", "failed"))
+    progress.close()
+
+    assert stream.getvalue()
+
+
+def test_gui_missing_pyside6(monkeypatch, capsys):
+    for name in list(sys.modules):
+        if name.startswith("PySide6") or name.startswith("citric_msr_downloader.ui"):
+            monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setitem(sys.modules, "PySide6", None)
+
+    assert cli.main(["gui"]) == 1
+    assert "PySide6 is not installed" in capsys.readouterr().err
