@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import cast
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -69,3 +70,20 @@ def test_album_intro_stays_scrollable_and_fixed_height():
 
     window.close()
     app.processEvents()
+
+
+def test_system_theme_switches_palette():
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPalette
+
+    from citric_msr_downloader.ui.theme import install_system_theme
+
+    app = cast(QApplication, QApplication.instance() or QApplication([]))
+    install_system_theme(app)
+    hints = app.styleHints()
+
+    hints.colorSchemeChanged.emit(Qt.ColorScheme.Dark)
+    assert app.palette().color(QPalette.ColorRole.Window).name() == "#252526"
+
+    hints.colorSchemeChanged.emit(Qt.ColorScheme.Light)
+    assert app.palette().color(QPalette.ColorRole.Window).name() == "#efefef"
