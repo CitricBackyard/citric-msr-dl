@@ -4,16 +4,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mutagen.flac import FLAC
-from mutagen.id3 import ID3
-from mutagen.mp3 import MP3
-from mutagen.wave import WAVE
-
 from citric_msr_downloader import downloader
 from citric_msr_downloader.config import DownloadOptions
 from citric_msr_downloader.downloader import download_album, download_song
-from tests.conftest import TINY_PNG
-from tests.helpers import ALBUM_CID, FakeMedia, FakeSdk, make_album, make_song
+from tests.helpers import (
+    ALBUM_CID,
+    TINY_PNG,
+    FakeMedia,
+    FakeSdk,
+    audio_tags,
+    has_attached_picture,
+    make_album,
+    make_song,
+    probe_audio,
+)
 
 
 def make_options(tmp_path: Path, ffmpeg: str, **kwargs) -> DownloadOptions:
@@ -59,15 +63,14 @@ async def test_download_album_converts_and_tags(tone_wav: Path, tmp_path: Path, 
     files = sorted((tmp_path / "out" / "Test Album").glob("*.flac"))
     assert [path.name for path in files] == ["01 Track 1.flac", "02 Track 2.flac"]
 
-    first = FLAC(files[0])
-    assert first["title"] == ["Track 1"]
-    assert first["artist"] == ["Track Artist"]
-    assert first["album"] == ["Test Album"]
-    assert first["albumartist"] == ["Album Artist"]
-    assert first["tracknumber"] == ["1"]
-    assert first["tracktotal"] == ["2"]
-    assert first["lyrics"][0].startswith("[00:01.00]")
-    assert first.pictures[0].data == TINY_PNG
+    tags = audio_tags(files[0])
+    assert tags["title"] == "Track 1"
+    assert tags["artist"] == "Track Artist"
+    assert tags["album"] == "Test Album"
+    assert tags["album_artist"] == "Album Artist"
+    assert tags["track"] == "1/2"
+    assert tags["lyrics"].startswith("[00:01.00]")
+    assert has_attached_picture(files[0]) is True
 
     for path in files:
         assert path.with_suffix(".lrc").is_file()
@@ -145,9 +148,7 @@ async def test_download_song_uses_album_track_number(tone_wav: Path, tmp_path: P
     assert summary.downloaded == 1
     path = summary.results[0].path
     assert path is not None
-    audio = FLAC(path)
-    assert audio["tracknumber"] == ["2"]
-    assert audio["tracktotal"] == ["2"]
+    assert audio_tags(path)["track"] == "2/2"
 
 
 async def test_no_cover_or_lyrics(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -171,9 +172,9 @@ async def test_no_cover_or_lyrics(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     assert media.lyric_calls == 0
     path = summary.results[0].path
     assert path is not None
-    audio = FLAC(path)
-    assert audio.pictures == []
-    assert "lyrics" not in audio
+    tags = audio_tags(path)
+    assert has_attached_picture(path) is False
+    assert "lyrics" not in tags
     assert not path.with_suffix(".lrc").exists()
 
 
@@ -186,7 +187,7 @@ async def test_cover_failure_is_a_warning(tone_wav: Path, tmp_path: Path, ffmpeg
     assert summary.warnings
     path = summary.results[0].path
     assert path is not None
-    assert FLAC(path).pictures == []
+    assert has_attached_picture(path) is False
 
 
 async def test_lyrics_failure_is_a_warning(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -237,8 +238,7 @@ async def test_mp3_is_copied_and_tagged(tone_mp3: Path, tmp_path: Path, ffmpeg: 
     path = summary.results[0].path
     assert path is not None
     assert path.suffix == ".mp3"
-    tags = ID3(path)
-    assert tags["TIT2"].text == ["Track 1"]
+    assert audio_tags(path)["title"] == "Track 1"
 
 
 async def test_wav_to_mp3(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -253,9 +253,7 @@ async def test_wav_to_mp3(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     path = summary.results[0].path
     assert path is not None
     assert path.suffix == ".mp3"
-    info = MP3(path).info
-    assert info is not None
-    assert info.length > 0
+    assert float(probe_audio(path)["format"]["duration"]) > 0
 
 
 async def test_copy_keeps_wav(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -270,7 +268,9 @@ async def test_copy_keeps_wav(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     path = summary.results[0].path
     assert path is not None
     assert path.suffix == ".wav"
-    assert WAVE(path).tags is not None
+    assert audio_tags(path)["title"] == "Track 1"
+    assert any("WAV target" in warning for warning in summary.results[0].warnings)
+    assert path.with_suffix(".lrc").is_file()
 
 
 async def test_album_without_songs(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -308,7 +308,7 @@ async def test_download_song_missing_from_album_omits_track_number(
     path = summary.results[0].path
     assert path is not None
     assert path.name == "Track 2.flac"
-    assert "tracknumber" not in FLAC(path)
+    assert "track" not in audio_tags(path)
 
 
 async def test_single_song_track_callback(tone_wav: Path, tmp_path: Path, ffmpeg: str):
@@ -346,4 +346,4 @@ async def test_empty_cover_is_a_warning(tone_wav: Path, tmp_path: Path, ffmpeg: 
     assert summary.warnings
     path = summary.results[0].path
     assert path is not None
-    assert FLAC(path).pictures == []
+    assert has_attached_picture(path) is False

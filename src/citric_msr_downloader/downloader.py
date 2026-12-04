@@ -13,13 +13,13 @@ from typing import Protocol
 from citric_msr.types import AlbumDetail, AlbumInfo, SongDetail
 
 from .config import DownloadOptions
-from .convert import convert_audio
+from .convert import encode_audio
 from .errors import DownloaderError
-from .formats import needs_conversion, source_extension, target_extension
+from .formats import source_extension, target_extension
 from .media import ProgressCallback
+from .metadata import CoverArt, TrackTags, guess_cover_mime
 from .models import DownloadSummary, TrackResult
 from .naming import album_directory, track_path
-from .tagging import CoverArt, TrackTags, guess_cover_mime, tag_audio
 
 logger = logging.getLogger(__name__)
 
@@ -202,31 +202,28 @@ async def _download_track(
             return TrackResult(cid=song["cid"], title=song["name"], status="planned", path=target)
 
         directory.mkdir(parents=True, exist_ok=True)
+        source_temp = _temp_path(target, f".source.{source_ext}")
         target_temp = _temp_path(target)
 
-        if needs_conversion(source_ext, target_ext):
-            source_temp = _temp_path(target, f".source.{source_ext}")
-            await media.download(
-                song["sourceUrl"],
-                source_temp,
-                progress=_progress_for(song_cid, on_progress),
-            )
-            await convert_audio(
-                source_temp,
-                target_temp,
-                target_ext,
-                ffmpeg=options.ffmpeg,
-                timeout=options.media_timeout,
-            )
-        else:
-            await media.download(
-                song["sourceUrl"],
-                target_temp,
-                progress=_progress_for(song_cid, on_progress),
-            )
+        await media.download(
+            song["sourceUrl"],
+            source_temp,
+            progress=_progress_for(song_cid, on_progress),
+        )
 
         lyrics = await _load_lyrics(media, song["lyricUrl"], options, warnings)
         artists = tuple(song["artists"]) or tuple(album["artistes"]) or ("Unknown Artist",)
+        embedded_cover = cover if options.embed_cover else None
+        embedded_lyrics = lyrics if options.embed_lyrics else None
+        if target_ext == "wav":
+            if embedded_cover is not None:
+                warnings.append("WAV target cannot embed cover art; use FLAC for full tags")
+                embedded_cover = None
+            if embedded_lyrics is not None:
+                warnings.append(
+                    "WAV target cannot embed lyrics; the .lrc sidecar is still written if enabled"
+                )
+
         tags = TrackTags(
             title=song["name"],
             artists=artists,
@@ -234,11 +231,18 @@ async def _download_track(
             album_artists=tuple(album["artistes"]),
             track_number=track_number,
             track_total=track_total,
-            lyrics=lyrics if options.embed_lyrics else None,
-            cover=cover if options.embed_cover else None,
+            lyrics=embedded_lyrics,
+            cover=embedded_cover,
             comment=f"Monster Siren cid={song['cid']}; album cid={album['cid']}",
         )
-        tag_audio(target_temp, tags)
+        await encode_audio(
+            source_temp,
+            target_temp,
+            target_ext,
+            tags,
+            ffmpeg=options.ffmpeg,
+            timeout=options.media_timeout,
+        )
         os.replace(target_temp, target)
 
         if lyrics and options.write_lyrics:

@@ -10,7 +10,6 @@ from .errors import UnsupportedFormatError
 
 __all__ = [
     "SUPPORTED_SOURCE_EXTENSIONS",
-    "needs_conversion",
     "source_extension",
     "target_extension",
 ]
@@ -42,7 +41,3 @@ def target_extension(source_ext: str, audio_format: AudioFormat) -> str:
     if audio_format == "auto":
         return "flac" if source_ext == "wav" else source_ext
     return audio_format
-
-
-def needs_conversion(source_ext: str, target_ext: str) -> bool:
-    return source_ext != target_ext

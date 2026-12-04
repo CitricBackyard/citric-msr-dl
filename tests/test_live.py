@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 from citric_msr import MsrClient
-from mutagen.id3 import ID3
 
 from citric_msr_downloader.config import DownloadOptions
 from citric_msr_downloader.downloader import download_song
 from citric_msr_downloader.media import MediaClient
+from tests.helpers import audio_tags
 
 pytestmark = [
     pytest.mark.live,
@@ -22,7 +22,7 @@ pytestmark = [
 ]
 
 
-async def test_live_download_song(tmp_path: Path):
+async def test_live_download_song(tmp_path: Path, ffmpeg: str):
     options = DownloadOptions(output_dir=tmp_path, concurrency=1)
 
     async with MsrClient() as client, MediaClient(options) as media:
@@ -32,4 +32,4 @@ async def test_live_download_song(tmp_path: Path):
     path = summary.results[0].path
     assert path is not None
     assert path.is_file()
-    assert ID3(path)["TIT2"].text
+    assert audio_tags(path)["title"]

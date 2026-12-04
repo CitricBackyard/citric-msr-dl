@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
 from citric_msr.types import AlbumDetail, AlbumInfo, AlbumSong, SongDetail
 
 from citric_msr_downloader.errors import MediaDownloadError
+
+#: 1x1 transparent PNG, valid for ffmpeg cover inputs.
+TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 ALBUM_CID = "1000"
 ALBUM_NAME = "Test Album"
@@ -90,7 +98,7 @@ class FakeMedia:
         self,
         source: Path,
         *,
-        cover: bytes = b"cover-bytes",
+        cover: bytes = TINY_PNG,
         lyrics: str | None = "[00:01.00]line\n",
         fail_cover: bool = False,
         fail_lyrics: bool = False,
@@ -126,3 +134,37 @@ class FakeMedia:
         if self.lyrics is None:
             raise AssertionError("unexpected lyric fetch")
         return self.lyrics
+
+
+def probe_audio(path: Path) -> dict[str, Any]:
+    """用 ffprobe 读取音频的 format/stream 信息。"""
+
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_format",
+            "-show_streams",
+            "-of",
+            "json",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
+
+
+def audio_tags(path: Path) -> dict[str, str]:
+    tags = probe_audio(path).get("format", {}).get("tags", {})
+    return {str(key): str(value) for key, value in tags.items()}
+
+
+def has_attached_picture(path: Path) -> bool:
+    streams = probe_audio(path).get("streams", [])
+    return any(
+        stream.get("codec_type") == "video" and stream.get("disposition", {}).get("attached_pic")
+        for stream in streams
+    )

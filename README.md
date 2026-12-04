@@ -8,8 +8,11 @@
 ## 依赖
 
 - Python 3.12+
-- `ffmpeg`（在 PATH 中，或用 `--ffmpeg` 指定）
+- `ffmpeg`（在 PATH 中，或用 `--ffmpeg` 指定）；它是外部运行时依赖，不随本项目分发
 - `citric-msr`：在 `pyproject.toml` 里通过 git 链接引入，`uv.lock` 固定到具体提交
+
+ffmpeg 只作为外部命令调用，项目本身是 MIT；如果要再分发，请自行确认所选 ffmpeg
+构建的许可证（本机测试用的 full build 含 GPL 组件）。
 
 ## 安装
 
@@ -49,8 +52,11 @@ uv run citric-msr-downloader download album 2450 --dry-run
 - 文件名默认 `NN 标题.扩展名`。
 - 下载策略 `--format auto`：WAV 转 FLAC，MP3 原样保留；`copy` 完全不转码，
   `flac` / `mp3` 强制转成对应格式。
-- 写入标签：标题、艺人、专辑、专辑艺人、音轨号 / 总数、封面、歌词、来源 cid。
+- 标签由 ffmpeg 直接写入，项目不依赖 GPL 的 mutagen：标题、艺人、专辑、专辑艺人、
+  音轨号 / 总数、封面、歌词、来源 cid。
 - 歌词额外写一份同名 `.lrc`。
+- WAV 目标的 RIFF/INFO 只保留基础字段，不能嵌入封面和歌词；要完整标签请用 FLAC
+  （默认 `auto` 策略就会把 WAV 转成 FLAC）。
 - 音频先下载到隐藏临时文件，转码与打标完成后再原子替换目标文件。
 - 单曲失败不会中断同专辑的其他曲目；CLI 最终返回非 0 表示有失败项。
 - 需要转码时 CLI 会先检查 ffmpeg；缺失时立即退出，不会把整张专辑下完才报错。

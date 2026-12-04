@@ -1,19 +1,30 @@
-"""ffmpeg 命令构造与转码。"""
+"""ffmpeg 调用与转码。"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
-from mutagen.flac import FLAC
-from mutagen.mp3 import MP3
 
-from citric_msr_downloader.convert import build_ffmpeg_command, convert_audio, ensure_ffmpeg
+from citric_msr_downloader.convert import build_ffmpeg_command, encode_audio, ensure_ffmpeg
 from citric_msr_downloader.errors import ConversionError, FFmpegNotFoundError
+from citric_msr_downloader.metadata import TrackTags
+from tests.helpers import probe_audio
+
+
+def make_tags() -> TrackTags:
+    return TrackTags(
+        title="Title",
+        artists=("Artist",),
+        album="Album",
+        album_artists=("Album Artist",),
+        track_number=1,
+        track_total=1,
+    )
 
 
 def test_build_ffmpeg_command_flac():
-    command = build_ffmpeg_command(Path("in.wav"), Path("out.flac"), "flac", ffmpeg="ffmpeg")
+    command = build_ffmpeg_command(Path("in.wav"), Path("out.flac"), "flac", make_tags(), ffmpeg="ffmpeg")
 
     assert "flac" in command
     assert "-compression_level" in command
@@ -22,7 +33,7 @@ def test_build_ffmpeg_command_flac():
 
 
 def test_build_ffmpeg_command_mp3():
-    command = build_ffmpeg_command(Path("in.wav"), Path("out.mp3"), "mp3", ffmpeg="ffmpeg")
+    command = build_ffmpeg_command(Path("in.wav"), Path("out.mp3"), "mp3", make_tags(), ffmpeg="ffmpeg")
 
     assert "libmp3lame" in command
     assert "320k" in command
@@ -30,7 +41,7 @@ def test_build_ffmpeg_command_mp3():
 
 def test_build_ffmpeg_command_rejects_unknown():
     with pytest.raises(ConversionError):
-        build_ffmpeg_command(Path("in.wav"), Path("out.ogg"), "ogg", ffmpeg="ffmpeg")
+        build_ffmpeg_command(Path("in.wav"), Path("out.ogg"), "ogg", make_tags(), ffmpeg="ffmpeg")
 
 
 def test_ensure_ffmpeg_found(ffmpeg: str):
@@ -42,39 +53,38 @@ def test_ensure_ffmpeg_missing():
         ensure_ffmpeg("definitely-not-a-real-ffmpeg-binary")
 
 
-async def test_convert_wav_to_flac(tone_wav: Path, tmp_path: Path, ffmpeg: str):
+@pytest.mark.usefixtures("ffmpeg")
+def test_ensure_ffmpeg_from_path():
+    assert ensure_ffmpeg("ffmpeg")
+
+
+async def test_encode_wav_to_flac(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     destination = tmp_path / "nested" / "out.flac"
 
-    await convert_audio(tone_wav, destination, "flac", ffmpeg=ffmpeg)
+    await encode_audio(tone_wav, destination, "flac", make_tags(), ffmpeg=ffmpeg)
 
-    audio = FLAC(destination)
-    assert audio.info.length > 0
+    probe = probe_audio(destination)
+    assert float(probe["format"]["duration"]) > 0
 
 
-async def test_convert_wav_to_mp3(tone_wav: Path, tmp_path: Path, ffmpeg: str):
+async def test_encode_wav_to_mp3(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     destination = tmp_path / "out.mp3"
 
-    await convert_audio(tone_wav, destination, "mp3", ffmpeg=ffmpeg)
+    await encode_audio(tone_wav, destination, "mp3", make_tags(), ffmpeg=ffmpeg)
 
-    audio = MP3(destination)
-    assert audio.info is not None
-    assert audio.info.length > 0
+    probe = probe_audio(destination)
+    assert float(probe["format"]["duration"]) > 0
 
 
-async def test_convert_rejects_bad_input(tmp_path: Path, ffmpeg: str):
+async def test_encode_rejects_bad_input(tmp_path: Path, ffmpeg: str):
     source = tmp_path / "bad.wav"
     source.write_bytes(b"not audio")
     destination = tmp_path / "out.flac"
 
     with pytest.raises(ConversionError):
-        await convert_audio(source, destination, "flac", ffmpeg=ffmpeg)
+        await encode_audio(source, destination, "flac", make_tags(), ffmpeg=ffmpeg)
 
 
-async def test_convert_rejects_unknown_target(tone_wav: Path, tmp_path: Path, ffmpeg: str):
+async def test_encode_rejects_unknown_target(tone_wav: Path, tmp_path: Path, ffmpeg: str):
     with pytest.raises(ConversionError):
-        await convert_audio(tone_wav, tmp_path / "out.ogg", "ogg", ffmpeg=ffmpeg)
-
-
-@pytest.mark.usefixtures("ffmpeg")
-def test_ensure_ffmpeg_from_path():
-    assert ensure_ffmpeg("ffmpeg")
+        await encode_audio(tone_wav, tmp_path / "out.ogg", "ogg", make_tags(), ffmpeg=ffmpeg)
