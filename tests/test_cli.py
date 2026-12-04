@@ -12,9 +12,9 @@ import pytest
 from citric_msr import MsrError
 from citric_msr.types import AlbumBrief
 
-from citric_msr_downloader import cli
-from citric_msr_downloader.errors import FFmpegNotFoundError
-from citric_msr_downloader.models import DownloadProgress, DownloadSummary, TrackResult
+from citric_msr_dl import cli
+from citric_msr_dl.errors import FFmpegNotFoundError
+from citric_msr_dl.models import DownloadProgress, DownloadSummary, TrackResult
 
 
 def album_brief(cid: str = "1", name: str = "Album") -> AlbumBrief:
@@ -278,7 +278,7 @@ def test_track_progress_handles_unknown_total_and_retry(monkeypatch):
 
 def test_gui_missing_pyside6(monkeypatch, capsys):
     for name in list(sys.modules):
-        if name.startswith("PySide6") or name.startswith("citric_msr_downloader.ui"):
+        if name.startswith("PySide6") or name.startswith("citric_msr_dl.ui"):
             monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.setitem(sys.modules, "PySide6", None)
 

@@ -17,14 +17,14 @@ dependencies = [
 ui = ["PySide6>=6.12"]
 
 [project.scripts]
-citric-msr-dl = "citric_msr_downloader.cli:main"
+citric-msr-dl = "citric_msr_dl.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "citric_msr_downloader"
+module-name = "citric_msr_dl"
 
 [tool.uv.sources]
 # Pin the sibling SDK to a release tag; advance explicitly with
@@ -57,15 +57,15 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["citric_msr_downloader"]
+known-first-party = ["citric_msr_dl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["live: real network tests, opt in with CITRIC_MSR_DOWNLOADER_LIVE=1"]
+markers = ["live: real network tests, opt in with CITRIC_MSR_DL_LIVE=1"]
 addopts = [
-    "--cov=citric_msr_downloader",
+    "--cov=citric_msr_dl",
     "--cov-report=term-missing",
     "--cov-fail-under=85",
 ]
@@ -73,7 +73,7 @@ addopts = [
 [tool.coverage.run]
 # The optional Qt layer is smoke-tested only when the ui extra is installed;
 # keep it out of the core coverage gate.
-omit = ["src/citric_msr_downloader/ui/*"]
+omit = ["src/citric_msr_dl/ui/*"]
 
 [tool.coverage.report]
 exclude_lines = [

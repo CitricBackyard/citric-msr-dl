@@ -11,7 +11,7 @@ from typing import Any
 
 from citric_msr.types import AlbumDetail, AlbumInfo, AlbumSong, SongDetail
 
-from citric_msr_downloader.errors import MediaDownloadError
+from citric_msr_dl.errors import MediaDownloadError
 
 #: 1x1 transparent PNG, valid for ffmpeg cover inputs.
 TINY_PNG = base64.b64decode(

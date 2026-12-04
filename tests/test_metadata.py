@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from citric_msr_downloader.convert import build_ffmpeg_command, encode_audio
-from citric_msr_downloader.errors import ConversionError
-from citric_msr_downloader.metadata import CoverArt, TrackTags, cover_suffix, guess_cover_mime
+from citric_msr_dl.convert import build_ffmpeg_command, encode_audio
+from citric_msr_dl.errors import ConversionError
+from citric_msr_dl.metadata import CoverArt, TrackTags, cover_suffix, guess_cover_mime
 from tests.helpers import TINY_PNG, audio_tags, has_attached_picture
 
 

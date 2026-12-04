@@ -1,6 +1,6 @@
 """文本辅助测试。"""
 
-from citric_msr_downloader.text import join_artists
+from citric_msr_dl.text import join_artists
 
 
 def test_join_artists():

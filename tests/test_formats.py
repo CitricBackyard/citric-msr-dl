@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from citric_msr_downloader.errors import UnsupportedFormatError
-from citric_msr_downloader.formats import source_extension, target_extension
+from citric_msr_dl.errors import UnsupportedFormatError
+from citric_msr_dl.formats import source_extension, target_extension
 
 
 def test_source_extension_from_url():

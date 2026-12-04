@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from citric_msr_downloader import downloader
-from citric_msr_downloader.config import DownloadOptions
-from citric_msr_downloader.downloader import download_album, download_song
-from citric_msr_downloader.models import DownloadProgress
+from citric_msr_dl import downloader
+from citric_msr_dl.config import DownloadOptions
+from citric_msr_dl.downloader import download_album, download_song
+from citric_msr_dl.models import DownloadProgress
 from tests.helpers import (
     ALBUM_CID,
     TINY_PNG,

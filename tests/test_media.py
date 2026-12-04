@@ -8,9 +8,9 @@ from typing import Any, cast
 import pytest
 from curl_cffi.requests.exceptions import RequestException
 
-from citric_msr_downloader.config import DownloadOptions
-from citric_msr_downloader.errors import MediaDownloadError
-from citric_msr_downloader.media import MediaClient
+from citric_msr_dl.config import DownloadOptions
+from citric_msr_dl.errors import MediaDownloadError
+from citric_msr_dl.media import MediaClient
 
 
 class FakeResponse:

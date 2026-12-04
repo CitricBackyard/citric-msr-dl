@@ -1,4 +1,4 @@
-"""真实网络测试；默认跳过，设 ``CITRIC_MSR_DOWNLOADER_LIVE=1`` 才跑。"""
+"""真实网络测试；默认跳过，设 ``CITRIC_MSR_DL_LIVE=1`` 才跑。"""
 
 from __future__ import annotations
 
@@ -8,16 +8,16 @@ from pathlib import Path
 import pytest
 from citric_msr import MsrClient
 
-from citric_msr_downloader.config import DownloadOptions
-from citric_msr_downloader.downloader import download_song
-from citric_msr_downloader.media import MediaClient
+from citric_msr_dl.config import DownloadOptions
+from citric_msr_dl.downloader import download_song
+from citric_msr_dl.media import MediaClient
 from tests.helpers import audio_tags
 
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
-        os.environ.get("CITRIC_MSR_DOWNLOADER_LIVE") != "1",
-        reason="set CITRIC_MSR_DOWNLOADER_LIVE=1 to run live tests",
+        os.environ.get("CITRIC_MSR_DL_LIVE") != "1",
+        reason="set CITRIC_MSR_DL_LIVE=1 to run live tests",
     ),
 ]
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from importlib.metadata import version
 
-import citric_msr_downloader
+import citric_msr_dl
 
 
 def test_version_matches_metadata():
-    assert citric_msr_downloader.__version__ == version("citric-msr-dl")
+    assert citric_msr_dl.__version__ == version("citric-msr-dl")

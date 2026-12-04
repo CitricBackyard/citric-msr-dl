@@ -13,9 +13,9 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QApplication
 
-from citric_msr_downloader import cli
-from citric_msr_downloader.models import DownloadProgress, TrackResult
-from citric_msr_downloader.ui.main_window import MainWindow
+from citric_msr_dl import cli
+from citric_msr_dl.models import DownloadProgress, TrackResult
+from citric_msr_dl.ui.main_window import MainWindow
 
 
 def test_main_window_constructs_offline():
@@ -31,7 +31,7 @@ def test_main_window_constructs_offline():
 
 
 def test_gui_command_delegates(monkeypatch):
-    import citric_msr_downloader.ui.app as ui_app
+    import citric_msr_dl.ui.app as ui_app
 
     monkeypatch.setattr(ui_app, "main", lambda: 0)
 
@@ -76,7 +76,7 @@ def test_system_theme_switches_palette():
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QPalette
 
-    from citric_msr_downloader.ui.theme import install_system_theme
+    from citric_msr_dl.ui.theme import install_system_theme
 
     app = cast(QApplication, QApplication.instance() or QApplication([]))
     install_system_theme(app)

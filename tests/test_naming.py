@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from citric_msr_downloader.naming import album_directory, sanitize_component, track_path
+from citric_msr_dl.naming import album_directory, sanitize_component, track_path
 
 
 def test_sanitize_replaces_invalid_characters():

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from citric_msr_downloader.convert import build_ffmpeg_command, encode_audio, ensure_ffmpeg
-from citric_msr_downloader.errors import ConversionError, FFmpegNotFoundError
-from citric_msr_downloader.metadata import TrackTags
+from citric_msr_dl.convert import build_ffmpeg_command, encode_audio, ensure_ffmpeg
+from citric_msr_dl.errors import ConversionError, FFmpegNotFoundError
+from citric_msr_dl.metadata import TrackTags
 from tests.helpers import probe_audio
 
 

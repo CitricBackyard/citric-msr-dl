@@ -1,4 +1,4 @@
-"""``python -m citric_msr_downloader`` 入口。"""
+"""``python -m citric_msr_dl`` 入口。"""
 
 from __future__ import annotations
 

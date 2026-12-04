@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from citric_msr_downloader.config import DEFAULT_OUTPUT_DIR, DownloadOptions
+from citric_msr_dl.config import DEFAULT_OUTPUT_DIR, DownloadOptions
 
 
 def options_with(**kwargs: Any) -> DownloadOptions:
