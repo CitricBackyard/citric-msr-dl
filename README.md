@@ -1,4 +1,4 @@
-# Citric MSR Downloader
+# Citric MSR DL
 
 Monster Siren Records（MSR，塞壬唱片）音乐下载器。通过仓库链接依赖 `citric-msr`，负责下载、打标
 和格式转换；SDK 只暴露公开 API，不感知这个项目的存在。
@@ -19,41 +19,37 @@ ffmpeg 只作为外部命令调用，项目本身是 MIT；如果要再分发，
 
 ## 安装
 
-从当前 checkout 安装：
-
 ```bash
-uv tool install --editable .
+uv tool install "citric-msr-dl @ git+https://github.com/CitricBackyard/citric-msr-dl.git"
 ```
 
 带 PySide6 界面：
 
 ```bash
-uv tool install --editable ".[ui]"
-citric-msr-downloader gui
+uv tool install "citric-msr-dl[ui] @ git+https://github.com/CitricBackyard/citric-msr-dl.git"
+citric-msr-dl gui
 ```
-
-仓库发布到 GitHub 后，把 `.` 换成 `"citric-msr-downloader @ git+<仓库地址>"` 即可。
 
 ## 快速上手
 
 ```bash
 # 列出全部专辑
-citric-msr-downloader albums
+citric-msr-dl albums
 
 # 搜索专辑
-citric-msr-downloader search 孤星
+citric-msr-dl search 孤星
 
 # 查看专辑与曲目
-citric-msr-downloader album 2450
+citric-msr-dl album 2450
 
 # 下载整张专辑
-citric-msr-downloader download album 2450
+citric-msr-dl download album 2450
 
 # 下载单曲
-citric-msr-downloader download song 461187 --out "~/Music/MSR"
+citric-msr-dl download song 461187 --out "~/Music/MSR"
 
 # 只打印计划，不落盘
-citric-msr-downloader download album 2450 --dry-run
+citric-msr-dl download album 2450 --dry-run
 ```
 
 `albums`、`search`、`album` 都支持 `--json`，方便脚本消费。下载时 CLI 会用 tqdm 显示
@@ -122,7 +118,7 @@ CITRIC_MSR_DOWNLOADER_LIVE=1 uv run pytest -m live --no-cov
 ## GUI
 
 ```bash
-citric-msr-downloader gui
+citric-msr-dl gui
 ```
 
 界面提供专辑列表、搜索、曲目表、下载选项和进度日志，并跟随系统深浅色主题。Qt 层只负责编排：API 与下载在

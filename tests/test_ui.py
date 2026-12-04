@@ -22,7 +22,7 @@ def test_main_window_constructs_offline():
     app = QApplication.instance() or QApplication([])
     window = MainWindow(auto_load=False)
 
-    assert window.windowTitle() == "Citric MSR Downloader"
+    assert window.windowTitle() == "Citric MSR DL"
     assert window.download_album_button.isEnabled() is False
     assert window.download_song_button.isEnabled() is False
 

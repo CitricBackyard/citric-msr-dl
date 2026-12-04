@@ -1,5 +1,5 @@
 [project]
-name = "citric-msr-downloader"
+name = "citric-msr-dl"
 version = "0.1.0"
 description = "Download, tag, and convert Monster Siren Records (MSR) music"
 readme = "README.md"
@@ -17,11 +17,14 @@ dependencies = [
 ui = ["PySide6>=6.12"]
 
 [project.scripts]
-citric-msr-downloader = "citric_msr_downloader.cli:main"
+citric-msr-dl = "citric_msr_downloader.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "citric_msr_downloader"
 
 [tool.uv.sources]
 # Pin the sibling SDK to a release tag; advance explicitly with

@@ -105,7 +105,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "citric-msr-downloader"
+name = "citric-msr-dl"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

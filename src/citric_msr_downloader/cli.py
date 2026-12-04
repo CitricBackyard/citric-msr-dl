@@ -27,7 +27,7 @@ __all__ = ["build_parser", "main"]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="citric-msr-downloader",
+        prog="citric-msr-dl",
         description="Download, tag, and convert Monster Siren Records music.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -200,8 +200,9 @@ def _run_gui() -> int:
     except ModuleNotFoundError as exc:
         if exc.name is not None and (exc.name.startswith("PySide6") or exc.name.startswith("shiboken6")):
             print(
-                "PySide6 is not installed. Install the optional UI extra, for example "
-                "with `uv sync --extra ui` from a checkout, or reinstall the tool with the `[ui]` extra.",
+                "PySide6 is not installed. Install the optional UI extra, for example:\n"
+                '  uv tool install "citric-msr-dl[ui] @ git+https://github.com/'
+                'CitricBackyard/citric-msr-dl.git"',
                 file=sys.stderr,
             )
             return 1

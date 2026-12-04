@@ -68,7 +68,7 @@ class MainWindow(QMainWindow):
     # ---- UI construction -------------------------------------------------- #
 
     def _build_ui(self) -> None:
-        self.setWindowTitle("Citric MSR Downloader")
+        self.setWindowTitle("Citric MSR DL")
         self.resize(1180, 860)
 
         central = QWidget(self)
